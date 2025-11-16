@@ -36,17 +36,15 @@ export function getNxAffected({
   type,
   workspace
 }: // eslint-disable-next-line @typescript-eslint/no-explicit-any
-GetNxAffectedProps): Record<string, any> {
+GetNxAffectedProps): string[] {
   const inputBase = base && `--base=${base}`
   const inputHead = head && `--head=${head}`
   const inputType = type && `--type=${type}`
 
   const args = [inputBase, inputHead, inputType].filter(Boolean).join(' ')
   const commands = [
-    // https://nx.dev/nx-api/nx/documents/show
-    // `./node_modules/.bin/nx print-affected ${args}`,
-    // `nx  print-affected ${args}`,
-    `npx nx show projects --affected --json ${args}`
+    // Use print-affected which returns valid JSON (unlike show projects --affected --json)
+    `npx nx print-affected --json ${args}`
   ]
 
   core.info(`Command: ${commands.join('\n')}`)
@@ -56,8 +54,22 @@ GetNxAffectedProps): Record<string, any> {
 
   if (!result) {
     core.info('Looks like no changes were found...')
-    return {}
+    return []
   }
 
-  return JSON.parse(result)
+  try {
+    const parsed = JSON.parse(result)
+    // Extract projects array from the JSON response
+    const projects: string[] = parsed.projects || []
+    
+    // Remove @gang-of-front/ prefix from project names for compatibility
+    const projectNames = projects.map((project: string) => 
+      project.replace(/^@gang-of-front\//, '')
+    )
+    
+    return projectNames
+  } catch (error) {
+    core.error(`Failed to parse JSON: ${result}`)
+    throw new Error(`Invalid JSON response from nx print-affected: ${(error as Error).message}`)
+  }
 }

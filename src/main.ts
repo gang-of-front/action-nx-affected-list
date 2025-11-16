@@ -20,11 +20,14 @@ export async function run(workspace = '.'): Promise<void> {
       workspace: GITHUB_WORKSPACE
     })
 
-    core.info(`Result: ${projects}`)
-    core.setOutput('affected', projects)
+    // Convert array to comma-separated string for GitHub Actions output
+    const affectedString = projects.join(',')
+    
+    core.info(`Result: ${affectedString}`)
+    core.setOutput('affected', affectedString)
     core.setOutput('hasAffected', projects.length > 0)
     core.info(
-      `Affected projects: ${projects.length > 0 ? projects.join() : 'none'}`
+      `Affected projects: ${projects.length > 0 ? affectedString : 'none'}`
     )
   } catch (error) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
