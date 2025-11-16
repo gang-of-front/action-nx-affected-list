@@ -35,8 +35,7 @@ export function getNxAffected({
   head,
   type,
   workspace
-}: 
-GetNxAffectedProps): string[] {
+}: GetNxAffectedProps): string[] {
   const inputBase = base && `--base=${base}`
   const inputHead = head && `--head=${head}`
   const inputType = type && `--type=${type}`

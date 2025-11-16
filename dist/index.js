@@ -59,10 +59,12 @@ function run(workspace = '.') {
                 type,
                 workspace: GITHUB_WORKSPACE
             });
-            core.info(`Result: ${projects}`);
-            core.setOutput('affected', projects);
+            // Convert array to comma-separated string for GitHub Actions output
+            const affectedString = projects.join(',');
+            core.info(`Result: ${affectedString}`);
+            core.setOutput('affected', affectedString);
             core.setOutput('hasAffected', projects.length > 0);
-            core.info(`Affected projects: ${projects.length > 0 ? projects.join() : 'none'}`);
+            core.info(`Affected projects: ${projects.length > 0 ? affectedString : 'none'}`);
         }
         catch (error) {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -134,19 +136,28 @@ function getNxAffected({ base, head, type, workspace }) {
     const inputType = type && `--type=${type}`;
     const args = [inputBase, inputHead, inputType].filter(Boolean).join(' ');
     const commands = [
-        // https://nx.dev/nx-api/nx/documents/show
-        // `./node_modules/.bin/nx print-affected ${args}`,
-        // `nx  print-affected ${args}`,
-        `npx nx show projects --affected --json ${args}`
+        // Use print-affected which returns valid JSON (unlike show projects --affected --json)
+        `npx nx print-affected --json ${args}`
     ];
     core.info(`Command: ${commands.join('\n')}`);
     core.info(`args: ${args}`);
     const result = executeNxCommands({ commands, workspace });
     if (!result) {
         core.info('Looks like no changes were found...');
-        return {};
+        return [];
     }
-    return JSON.parse(result);
+    try {
+        const parsed = JSON.parse(result);
+        // Extract projects array from the JSON response
+        const projects = parsed.projects || [];
+        // Remove @gang-of-front/ prefix from project names for compatibility
+        const projectNames = projects.map((project) => project.replace(/^@gang-of-front\//, ''));
+        return projectNames;
+    }
+    catch (error) {
+        core.error(`Failed to parse JSON: ${result}`);
+        throw new Error(`Invalid JSON response from nx print-affected: ${error.message}`);
+    }
 }
 exports.getNxAffected = getNxAffected;
 
