@@ -35,7 +35,7 @@ export function getNxAffected({
   head,
   type,
   workspace
-}: // eslint-disable-next-line @typescript-eslint/no-explicit-any
+}: 
 GetNxAffectedProps): string[] {
   const inputBase = base && `--base=${base}`
   const inputHead = head && `--head=${head}`
@@ -61,15 +61,19 @@ GetNxAffectedProps): string[] {
     const parsed = JSON.parse(result)
     // Extract projects array from the JSON response
     const projects: string[] = parsed.projects || []
-    
+
     // Remove @gang-of-front/ prefix from project names for compatibility
-    const projectNames = projects.map((project: string) => 
+    const projectNames = projects.map((project: string) =>
       project.replace(/^@gang-of-front\//, '')
     )
-    
+
     return projectNames
   } catch (error) {
     core.error(`Failed to parse JSON: ${result}`)
-    throw new Error(`Invalid JSON response from nx print-affected: ${(error as Error).message}`)
+    throw new Error(
+      `Invalid JSON response from nx print-affected: ${
+        (error as Error).message
+      }`
+    )
   }
 }

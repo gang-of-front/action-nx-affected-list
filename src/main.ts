@@ -22,7 +22,7 @@ export async function run(workspace = '.'): Promise<void> {
 
     // Convert array to comma-separated string for GitHub Actions output
     const affectedString = projects.join(',')
-    
+
     core.info(`Result: ${affectedString}`)
     core.setOutput('affected', affectedString)
     core.setOutput('hasAffected', projects.length > 0)
